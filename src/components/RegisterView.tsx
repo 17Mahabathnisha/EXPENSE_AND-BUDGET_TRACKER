@@ -322,7 +322,7 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
                     className="py-10 text-center text-sm text-slate-500 dark:text-slate-400"
                   >
                     {transactions.length === 0
-                      ? 'Transactions are imported and processed automatically from CSV/XLSX files. Go to Import to load data.'
+                      ? 'Data is loaded from the built-in synthetic dataset and processed automatically. Go to Import to load the synthetic sample data.'
                       : 'No transactions match the active filters.'}
                   </td>
                 </tr>

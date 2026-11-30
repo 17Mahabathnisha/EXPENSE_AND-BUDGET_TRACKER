@@ -19,7 +19,6 @@ import {
   ArrowRight,
   CheckCircle2,
   Database,
-  Upload,
 } from 'lucide-react';
 import {
   BudgetLimit,
@@ -87,7 +86,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           No imported transactions yet
         </h2>
         <p className="text-sm text-slate-600 dark:text-slate-400 max-w-md mx-auto mb-6">
-          Transactions are imported from CSV or Excel files and processed automatically through the validation and categorization rules engine. Upload a spreadsheet or load the 6-month synthetic dataset to view analytics.
+          Data is loaded from the built-in 6-month synthetic dataset and processed automatically through validation and the categorization rules engine.
         </p>
         <div className="flex flex-wrap items-center justify-center gap-3">
           <button
@@ -96,14 +95,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             className="px-4 py-2.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-sm font-medium transition-colors whitespace-nowrap"
           >
             Load Synthetic Sample Data
-          </button>
-          <button
-            type="button"
-            onClick={() => onNavigate('import')}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 text-sm font-medium transition-colors whitespace-nowrap"
-          >
-            <Upload className="w-4 h-4" />
-            <span>Import CSV / XLSX</span>
           </button>
         </div>
       </div>
