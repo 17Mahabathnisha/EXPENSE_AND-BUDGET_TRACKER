@@ -1,4 +1,5 @@
 import * as XLSX from 'xlsx';
+import JSZip from 'jszip';
 import {
   BudgetRow,
   CategorySummaryRow,
@@ -11,6 +12,8 @@ import {
 import { formatMonthLabel } from './analytics';
 import { formatCurrency } from './currency';
 import { RawRowInput } from './validation';
+
+const COMPANY_LOGO_URL = '/assets/aistudio/company_logo_b2e52a01.png';
 
 function pickField(record: Record<string, unknown>, candidates: string[]): unknown {
   const keys = Object.keys(record);
@@ -63,7 +66,102 @@ export interface ExcelReportPayload {
   reconciliation: ReconciliationResult;
 }
 
-export function downloadExcelReport(payload: ExcelReportPayload): void {
+async function embedCoverLogoIntoWorkbook(
+  workbookBuffer: ArrayBuffer
+): Promise<Blob | null> {
+  try {
+    const response = await fetch(COMPANY_LOGO_URL);
+    if (!response.ok) return null;
+    const logoBytes = await response.arrayBuffer();
+
+    const zip = await JSZip.loadAsync(workbookBuffer);
+    const sheet1File = zip.file('xl/worksheets/sheet1.xml');
+    const contentTypesFile = zip.file('[Content_Types].xml');
+    if (!sheet1File || !contentTypesFile) return null;
+
+    zip.file('xl/media/company_logo.png', logoBytes);
+
+    // 100x93 original PNG -> 914400 x 850392 EMUs preserves exact aspect ratio
+    const drawingXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <xdr:oneCellAnchor>
+    <xdr:from>
+      <xdr:col>0</xdr:col>
+      <xdr:colOff>0</xdr:colOff>
+      <xdr:row>0</xdr:row>
+      <xdr:rowOff>0</xdr:rowOff>
+    </xdr:from>
+    <xdr:ext cx="914400" cy="850392"/>
+    <xdr:pic>
+      <xdr:nvPicPr>
+        <xdr:cNvPr id="1" name="Company Logo" descr="Company Logo"/>
+        <xdr:cNvPicPr>
+          <a:picLocks noChangeAspect="1"/>
+        </xdr:cNvPicPr>
+      </xdr:nvPicPr>
+      <xdr:blipFill>
+        <a:blip r:embed="rId1"/>
+        <a:stretch>
+          <a:fillRect/>
+        </a:stretch>
+      </xdr:blipFill>
+      <xdr:spPr>
+        <a:xfrm>
+          <a:off x="0" y="0"/>
+          <a:ext cx="914400" cy="850392"/>
+        </a:xfrm>
+        <a:prstGeom prst="rect">
+          <a:avLst/>
+        </a:prstGeom>
+      </xdr:spPr>
+    </xdr:pic>
+    <xdr:clientData/>
+  </xdr:oneCellAnchor>
+</xdr:wsDr>`;
+
+    const drawingRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/company_logo.png"/>
+</Relationships>`;
+
+    const sheet1RelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing1.xml"/>
+</Relationships>`;
+
+    zip.file('xl/drawings/drawing1.xml', drawingXml);
+    zip.file('xl/drawings/_rels/drawing1.xml.rels', drawingRelsXml);
+    zip.file('xl/worksheets/_rels/sheet1.xml.rels', sheet1RelsXml);
+
+    const sheet1Xml = await sheet1File.async('string');
+    if (!sheet1Xml.includes('<drawing ')) {
+      zip.file(
+        'xl/worksheets/sheet1.xml',
+        sheet1Xml.replace('</worksheet>', '<drawing r:id="rId1"/></worksheet>')
+      );
+    }
+
+    const contentTypesXml = await contentTypesFile.async('string');
+    if (!contentTypesXml.includes('/xl/drawings/drawing1.xml')) {
+      zip.file(
+        '[Content_Types].xml',
+        contentTypesXml.replace(
+          '</Types>',
+          '<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/></Types>'
+        )
+      );
+    }
+
+    return await zip.generateAsync({
+      type: 'blob',
+      mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    });
+  } catch {
+    return null;
+  }
+}
+
+export async function downloadExcelReport(payload: ExcelReportPayload): Promise<void> {
   const wb = XLSX.utils.book_new();
   const {
     project,
@@ -81,8 +179,13 @@ export function downloadExcelReport(payload: ExcelReportPayload): void {
   const totalRemaining = totalBudget - totalSpend;
   const breaches = budgets.filter((b) => b.utilizationPct > 100).length;
 
-  // 1. Cover Sheet
+  // 1. Cover Sheet (Rows 1-5 reserved at top-left for the embedded company logo)
   const coverRows = [
+    [],
+    [],
+    [],
+    [],
+    [],
     ['EXPENSE AND BUDGET TRACKER — MONTHLY FINANCIAL REPORT'],
     [],
     ['Project Identity'],
@@ -214,5 +317,21 @@ export function downloadExcelReport(payload: ExcelReportPayload): void {
   XLSX.utils.book_append_sheet(wb, wsFlags, 'Flags');
 
   const safePeriod = selectedMonth === 'ALL' ? 'All_Months' : selectedMonth;
-  XLSX.writeFile(wb, `Expense_Budget_Report_${safePeriod}.xlsx`);
+  const filename = `Expense_Budget_Report_${safePeriod}.xlsx`;
+
+  const rawBuffer = XLSX.write(wb, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer;
+  const blobWithLogo = await embedCoverLogoIntoWorkbook(rawBuffer);
+
+  if (blobWithLogo) {
+    const url = URL.createObjectURL(blobWithLogo);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  } else {
+    XLSX.writeFile(wb, filename);
+  }
 }

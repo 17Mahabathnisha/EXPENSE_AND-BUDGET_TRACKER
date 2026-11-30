@@ -91,7 +91,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
       : flags.filter((f) => f.type === flagTypeFilter);
 
   const handleDownloadExcel = () => {
-    downloadExcelReport({
+    void downloadExcelReport({
       project,
       currency,
       selectedMonth,

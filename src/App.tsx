@@ -31,6 +31,7 @@ import {
   validateAndProcessRows,
 } from './utils/validation';
 
+import { BrandLogo } from './components/BrandLogo';
 import { Sidebar } from './components/Sidebar';
 import { DashboardView } from './components/DashboardView';
 import { ImportValidationView } from './components/ImportValidationView';
@@ -311,8 +312,11 @@ export default function App() {
 
         <footer className="no-print border-t border-slate-200 dark:border-slate-800 px-4 sm:px-6 lg:px-8 py-4 text-xs text-slate-500 dark:text-slate-400 mb-14 lg:mb-0">
           <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
-            <span>
-              © 2026 {project.company} | Project ID: {project.projectId} | Team ID: {project.teamId} | Expense and Budget Tracker
+            <span className="inline-flex items-center gap-2">
+              <BrandLogo size={20} />
+              <span>
+                © 2026 {project.company} | Project ID: {project.projectId} | Team ID: {project.teamId} | Expense and Budget Tracker
+              </span>
             </span>
             <span>{project.college}</span>
           </div>
