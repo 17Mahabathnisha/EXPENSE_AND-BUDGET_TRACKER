@@ -249,6 +249,7 @@ export default function App() {
               currency={settings.currency}
               reconciliation={reconciliation}
               validCount={transactions.length}
+              onImportRows={handleImportRows}
               onLoadSampleData={handleLoadSampleData}
               onClearLedger={handleClearLedger}
             />

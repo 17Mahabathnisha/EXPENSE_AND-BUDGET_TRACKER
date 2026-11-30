@@ -86,7 +86,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           No imported transactions yet
         </h2>
         <p className="text-sm text-slate-600 dark:text-slate-400 max-w-md mx-auto mb-6">
-          Data is loaded from the built-in 6-month synthetic dataset and processed automatically through validation and the categorization rules engine.
+          Transactions are imported from CSV or Excel files on the Import page and processed automatically through validation and the categorization rules engine, or you can load the 6-month synthetic dataset below.
         </p>
         <div className="flex flex-wrap items-center justify-center gap-3">
           <button
