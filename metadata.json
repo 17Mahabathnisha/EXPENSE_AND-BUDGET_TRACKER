@@ -1,0 +1,6 @@
+{
+  "name": "Expense & Budget Tracker",
+  "description": "Browser-based Expense & Budget Tracker with CSV/XLSX import, validation, rule-based categorization, monthly budgets, statistical flags, reconciliation, and printable Excel/PDF reports.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
