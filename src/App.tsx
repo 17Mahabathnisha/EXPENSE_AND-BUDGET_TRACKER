@@ -25,11 +25,7 @@ import {
 import { applyRulesToTransactions } from './utils/categorization';
 import { generateSyntheticDataset } from './utils/sampleData';
 import { storage, StoredImportTotals } from './utils/storage';
-import {
-  RawRowInput,
-  round2,
-  validateAndProcessRows,
-} from './utils/validation';
+import { validateAndProcessRows } from './utils/validation';
 
 import { BrandLogo } from './components/BrandLogo';
 import { Sidebar } from './components/Sidebar';
@@ -138,33 +134,18 @@ export default function App() {
     [transactions, budgets, selectedMonth]
   );
 
-  const handleImportRows = (rawRows: RawRowInput[], mode: 'replace' | 'append') => {
-    const result = validateAndProcessRows(rawRows, rules, knownCategories);
-
-    if (mode === 'replace') {
-      setTransactions(result.validTransactions);
-      setInvalidRows(result.invalidRows);
-      setImportTotals({
-        importedTotal: result.importedTotal,
-        validImportedTotal: result.validTotal,
-        rejectedTotal: result.rejectedTotal,
-      });
-      const nextMonths = getAvailableMonths(result.validTransactions);
-      setSelectedMonth(nextMonths.length > 0 ? nextMonths[nextMonths.length - 1] : 'ALL');
-    } else {
-      setTransactions((prev) => [...prev, ...result.validTransactions]);
-      setInvalidRows((prev) => [...prev, ...result.invalidRows]);
-      setImportTotals((prev) => ({
-        importedTotal: round2(prev.importedTotal + result.importedTotal),
-        validImportedTotal: round2(prev.validImportedTotal + result.validTotal),
-        rejectedTotal: round2(prev.rejectedTotal + result.rejectedTotal),
-      }));
-    }
-  };
-
   const handleLoadSampleData = () => {
     const sampleRows = generateSyntheticDataset();
-    handleImportRows(sampleRows, 'replace');
+    const result = validateAndProcessRows(sampleRows, rules, knownCategories);
+    setTransactions(result.validTransactions);
+    setInvalidRows(result.invalidRows);
+    setImportTotals({
+      importedTotal: result.importedTotal,
+      validImportedTotal: result.validTotal,
+      rejectedTotal: result.rejectedTotal,
+    });
+    const nextMonths = getAvailableMonths(result.validTransactions);
+    setSelectedMonth(nextMonths.length > 0 ? nextMonths[nextMonths.length - 1] : 'ALL');
   };
 
   const handleClearLedger = () => {
@@ -249,7 +230,6 @@ export default function App() {
               currency={settings.currency}
               reconciliation={reconciliation}
               validCount={transactions.length}
-              onImportRows={handleImportRows}
               onLoadSampleData={handleLoadSampleData}
               onClearLedger={handleClearLedger}
             />

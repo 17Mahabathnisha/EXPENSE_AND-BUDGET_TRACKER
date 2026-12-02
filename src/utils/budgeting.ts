@@ -19,6 +19,25 @@ export const DEFAULT_BUDGETS: BudgetLimit[] = [
   { category: 'Subscriptions', monthlyLimit: 2500 },
 ];
 
+export interface RemainingVariance {
+  amount: number;
+  isOver: boolean;
+  label: 'Over' | 'Remaining';
+}
+
+export function computeRemainingVariance(
+  budget: number,
+  actual: number
+): RemainingVariance {
+  const diff = round2(budget - actual);
+  const isOver = round2(actual - budget) > 0;
+  return {
+    amount: Math.abs(diff) + 0,
+    isOver,
+    label: isOver ? 'Over' : 'Remaining',
+  };
+}
+
 export function getBudgetStatusLevel(utilizationPct: number): {
   status: BudgetStatusLevel;
   statusLabel: string;

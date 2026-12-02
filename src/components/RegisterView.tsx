@@ -139,7 +139,7 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
           Expense Register (Read-Only)
         </h1>
         <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-          Showing {filtered.length} of {transactions.length} automatically imported transactions · Filtered total:{' '}
+          Showing {filtered.length} of {transactions.length} automated transactions · Filtered total:{' '}
           <span className="font-mono tabular-nums font-medium text-slate-800 dark:text-slate-200">
             {formatCurrency(filteredTotal, currency)}
           </span>
@@ -322,7 +322,7 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
                     className="py-10 text-center text-sm text-slate-500 dark:text-slate-400"
                   >
                     {transactions.length === 0
-                      ? 'Transactions are imported and processed automatically from CSV/XLSX files. Go to Import to load data.'
+                      ? 'Transactions are loaded automatically from the built-in synthetic dataset, then validated, categorized by rules and reconciled. Go to Import to load data.'
                       : 'No transactions match the active filters.'}
                   </td>
                 </tr>

@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useState } from 'react';
 import {
   Plus,
   ArrowUp,
@@ -7,7 +7,6 @@ import {
   Edit3,
   Play,
   Download,
-  Upload,
   Check,
   X,
 } from 'lucide-react';
@@ -16,7 +15,7 @@ import {
   CategorizationRule,
   RuleMatchType,
 } from '../types/finance';
-import { sortRulesByPriority, validateRulesJson } from '../utils/categorization';
+import { sortRulesByPriority } from '../utils/categorization';
 
 interface RulesViewProps {
   rules: CategorizationRule[];
@@ -43,7 +42,6 @@ export const RulesView: React.FC<RulesViewProps> = ({
   const [editDraft, setEditDraft] = useState<CategorizationRule | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const jsonInputRef = useRef<HTMLInputElement | null>(null);
 
   const handleAddRule = (e: React.FormEvent) => {
     e.preventDefault();
@@ -128,19 +126,6 @@ export const RulesView: React.FC<RulesViewProps> = ({
     URL.revokeObjectURL(url);
   };
 
-  const handleImportJson = async (file: File) => {
-    setError(null);
-    setFeedback(null);
-    const text = await file.text();
-    const res = validateRulesJson(text);
-    if (!res.valid || !res.rules) {
-      setError(res.error || 'Failed to import rules JSON.');
-      return;
-    }
-    onChangeRules(res.rules);
-    setFeedback(`Imported ${res.rules.length} rules from "${file.name}".`);
-  };
-
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -184,26 +169,6 @@ export const RulesView: React.FC<RulesViewProps> = ({
           >
             <Download className="w-3.5 h-3.5" />
             <span>Export JSON</span>
-          </button>
-
-          <input
-            ref={jsonInputRef}
-            type="file"
-            accept=".json,application/json"
-            className="hidden"
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              if (f) handleImportJson(f);
-              e.target.value = '';
-            }}
-          />
-          <button
-            type="button"
-            onClick={() => jsonInputRef.current?.click()}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 text-sm font-medium transition-colors whitespace-nowrap"
-          >
-            <Upload className="w-3.5 h-3.5" />
-            <span>Import JSON</span>
           </button>
         </div>
       </div>

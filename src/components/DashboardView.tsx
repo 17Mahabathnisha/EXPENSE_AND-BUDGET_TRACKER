@@ -37,7 +37,7 @@ import {
   detectAllFlags,
   formatMonthLabel,
 } from '../utils/analytics';
-import { computeBudgetTable } from '../utils/budgeting';
+import { computeBudgetTable, computeRemainingVariance } from '../utils/budgeting';
 import { formatCurrency } from '../utils/currency';
 
 interface DashboardViewProps {
@@ -83,10 +83,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <Database className="w-6 h-6" />
         </div>
         <h2 className="font-display font-bold text-xl text-slate-900 dark:text-slate-50 mb-2">
-          No imported transactions yet
+          No transactions loaded yet
         </h2>
         <p className="text-sm text-slate-600 dark:text-slate-400 max-w-md mx-auto mb-6">
-          Transactions are imported from CSV or Excel files on the Import page and processed automatically through validation and the categorization rules engine, or you can load the 6-month synthetic dataset below.
+          Transactions are loaded automatically from the built-in synthetic dataset, then validated, categorized by rules and reconciled.
         </p>
         <div className="flex flex-wrap items-center justify-center gap-3">
           <button
@@ -109,7 +109,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const totalSpend = scopedTransactions.reduce((s, t) => s + t.amount, 0);
   const budgetRows = computeBudgetTable(transactions, budgets, selectedMonth);
   const totalBudget = budgetRows.reduce((s, b) => s + b.budget, 0);
-  const remaining = totalBudget - totalSpend;
+  const remainingVariance = computeRemainingVariance(totalBudget, totalSpend);
   const breaches = budgetRows.filter((b) => b.utilizationPct > 100).length;
   const uncategorizedCount = scopedTransactions.filter(
     (t) => t.category === UNCATEGORIZED
@@ -197,15 +197,25 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </div>
           <div
             className={`font-mono text-2xl font-semibold tabular-nums mt-1.5 ${
-              remaining < 0
+              remainingVariance.isOver
                 ? 'text-red-600 dark:text-red-400'
                 : 'text-emerald-700 dark:text-emerald-400'
             }`}
           >
-            {formatCurrency(remaining, currency)}
+            {formatCurrency(remainingVariance.amount, currency)}
           </div>
-          <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            {totalBudget > 0 ? `${((totalSpend / totalBudget) * 100).toFixed(1)}% utilized` : 'No budget set'}
+          <div
+            className={`text-xs mt-1 ${
+              remainingVariance.isOver
+                ? 'text-red-600 dark:text-red-400 font-medium'
+                : 'text-slate-500 dark:text-slate-400'
+            }`}
+          >
+            {remainingVariance.isOver
+              ? 'Over budget'
+              : totalBudget > 0
+              ? `${((totalSpend / totalBudget) * 100).toFixed(1)}% utilized`
+              : 'No budget set'}
           </div>
         </div>
 

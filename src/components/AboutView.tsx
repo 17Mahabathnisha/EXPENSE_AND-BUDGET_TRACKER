@@ -10,7 +10,7 @@ interface AboutViewProps {
 }
 
 const AUTOMATION_STEPS = [
-  'Import',
+  'Load synthetic dataset',
   'Validate',
   'Auto-categorize by rules',
   'Summarize',
@@ -26,7 +26,7 @@ const KEY_FEATURES = [
   'Duplicate transaction and statistical outlier (> mean + 2σ) detection',
   'Interactive dashboard charts (monthly trend, category share, budget vs actual, top merchants)',
   'Printable monthly report with multi-sheet Excel (.xlsx) and PDF export',
-  'Automated financial reconciliation check across import, register, and summaries',
+  'Automated financial reconciliation check across dataset, register, and summaries',
   'Built-in browser verification test suite',
 ];
 
@@ -178,7 +178,7 @@ export const AboutView: React.FC<AboutViewProps> = ({ project, onSaveProject }) 
         <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex items-start gap-2.5 text-sm text-slate-700 dark:text-slate-200">
           <Info className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0 mt-0.5" />
           <p className="font-medium">
-            Fully automated system. Transactions enter only through file import or the synthetic data generator. All data is synthetic.
+            Fully automated system. Transactions are loaded automatically from the built-in synthetic dataset, then validated, categorized by rules and reconciled. All data is synthetic.
           </p>
         </div>
       </div>

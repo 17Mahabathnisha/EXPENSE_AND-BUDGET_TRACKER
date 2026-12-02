@@ -6,7 +6,11 @@ import {
   Transaction,
 } from '../types/finance';
 import { formatMonthLabel } from '../utils/analytics';
-import { computeBudgetOverview, getBudgetStatusLevel } from '../utils/budgeting';
+import {
+  computeBudgetOverview,
+  computeRemainingVariance,
+  getBudgetStatusLevel,
+} from '../utils/budgeting';
 import { formatCurrency } from '../utils/currency';
 
 interface BudgetsViewProps {
@@ -38,10 +42,13 @@ export const BudgetsView: React.FC<BudgetsViewProps> = ({
     totalMonthlyLimit,
     totalBudget,
     totalActualAllTransactions,
-    totalRemaining,
     totalUtilizationPct,
   } = overview;
 
+  const totalVariance = computeRemainingVariance(
+    totalBudget,
+    totalActualAllTransactions
+  );
   const overallStatus = getBudgetStatusLevel(totalUtilizationPct);
 
   const handleLimitChange = (category: string, val: string) => {
@@ -115,15 +122,20 @@ export const BudgetsView: React.FC<BudgetsViewProps> = ({
           </div>
         </div>
         <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
-          <div className="text-xs text-slate-500 dark:text-slate-400">Remaining</div>
+          <div className="text-xs text-slate-500 dark:text-slate-400">Remaining / Over</div>
           <div
             className={`font-mono text-xl font-semibold tabular-nums mt-1 ${
-              totalRemaining < 0
+              totalVariance.isOver
                 ? 'text-red-600 dark:text-red-400'
                 : 'text-emerald-700 dark:text-emerald-400'
             }`}
           >
-            {formatCurrency(totalRemaining, currency)}
+            {formatCurrency(totalVariance.amount, currency)}
+            {totalVariance.isOver && (
+              <span className="ml-1.5 font-sans text-xs font-semibold text-red-600 dark:text-red-400">
+                Over
+              </span>
+            )}
           </div>
         </div>
         <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
@@ -146,7 +158,7 @@ export const BudgetsView: React.FC<BudgetsViewProps> = ({
                   {selectedMonth === 'ALL' ? 'Period Budget' : 'Budget'}
                 </th>
                 <th className="py-3 px-3 text-right">Actual</th>
-                <th className="py-3 px-3 text-right">Remaining</th>
+                <th className="py-3 px-3 text-right">Remaining / Over</th>
                 <th className="py-3 px-3 min-w-[160px]">Utilization</th>
                 <th className="py-3 px-4">Status</th>
               </tr>
@@ -154,6 +166,7 @@ export const BudgetsView: React.FC<BudgetsViewProps> = ({
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
               {rows.map((row) => {
                 const limitObj = budgets.find((b) => b.category === row.category);
+                const variance = computeRemainingVariance(row.budget, row.actual);
                 const barWidth = Math.min(100, Math.max(0, row.utilizationPct));
 
                 const statusStyles =
@@ -193,13 +206,18 @@ export const BudgetsView: React.FC<BudgetsViewProps> = ({
                       {formatCurrency(row.actual, currency)}
                     </td>
                     <td
-                      className={`py-3 px-3 text-right font-mono text-xs tabular-nums font-medium ${
-                        row.remaining < 0
+                      className={`py-3 px-3 text-right font-mono text-xs tabular-nums font-medium whitespace-nowrap ${
+                        variance.isOver
                           ? 'text-red-600 dark:text-red-400'
                           : 'text-slate-700 dark:text-slate-300'
                       }`}
                     >
-                      {formatCurrency(row.remaining, currency)}
+                      {formatCurrency(variance.amount, currency)}
+                      {variance.isOver && (
+                        <span className="ml-1.5 font-sans font-semibold text-red-600 dark:text-red-400">
+                          Over
+                        </span>
+                      )}
                     </td>
                     <td className="py-3 px-3">
                       <div className="flex items-center gap-2.5">
@@ -279,13 +297,18 @@ export const BudgetsView: React.FC<BudgetsViewProps> = ({
                   {formatCurrency(totalActualAllTransactions, currency)}
                 </td>
                 <td
-                  className={`py-3.5 px-3 text-right font-mono text-xs tabular-nums ${
-                    totalRemaining < 0
+                  className={`py-3.5 px-3 text-right font-mono text-xs tabular-nums whitespace-nowrap ${
+                    totalVariance.isOver
                       ? 'text-red-600 dark:text-red-400'
                       : 'text-emerald-700 dark:text-emerald-400'
                   }`}
                 >
-                  {formatCurrency(totalRemaining, currency)}
+                  {formatCurrency(totalVariance.amount, currency)}
+                  {totalVariance.isOver && (
+                    <span className="ml-1.5 font-sans font-semibold text-red-600 dark:text-red-400">
+                      Over
+                    </span>
+                  )}
                 </td>
                 <td className="py-3.5 px-3 text-right font-mono text-xs tabular-nums text-slate-800 dark:text-slate-200">
                   {totalUtilizationPct.toFixed(1)}%

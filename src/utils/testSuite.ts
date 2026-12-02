@@ -7,13 +7,16 @@ import {
 import {
   computeBudgetOverview,
   computeBudgetTable,
+  computeRemainingVariance,
   DEFAULT_BUDGETS,
   getBudgetStatusLevel,
 } from './budgeting';
-import { applyRulesToTransactions, categorizeDescription, DEFAULT_RULES } from './categorization';
+import * as categorizationModule from './categorization';
+import * as excelExportModule from './excelExport';
 import { generateSyntheticDataset } from './sampleData';
 import * as validationModule from './validation';
 
+const { applyRulesToTransactions, categorizeDescription, DEFAULT_RULES } = categorizationModule;
 const { normalizeDate, parseNumericAmount, round2, validateAndProcessRows } = validationModule;
 
 export interface TestCaseResult {
@@ -213,6 +216,39 @@ export function runBuiltInTestSuite(): TestCaseResult[] {
     ),
 
     runCase(
+      'test-remaining-never-negative',
+      'Remaining / Over Display (Never Negative: Over = 158 Red, Under = 2000)',
+      'Budgeting',
+      () => {
+        const overVariance = computeRemainingVariance(5000, 5158);
+        const underVariance = computeRemainingVariance(5000, 3000);
+        const txs: Transaction[] = [
+          { id: 'ov1', rowNumber: 1, date: '2026-11-01', description: 'Transport Pass', merchant: 'Uber', amount: 5158, category: 'Transport', source: 'import', importedNumericAmount: 5158 },
+        ];
+        const rows = computeBudgetTable(
+          txs,
+          [{ category: 'Transport', monthlyLimit: 5000 }],
+          '2026-11'
+        );
+        const transportRow = rows[0];
+        const passed =
+          overVariance.amount === 158 &&
+          overVariance.isOver === true &&
+          overVariance.label === 'Over' &&
+          transportRow?.status === 'red' &&
+          underVariance.amount === 2000 &&
+          underVariance.isOver === false &&
+          underVariance.label === 'Remaining';
+
+        return {
+          passed,
+          expected: 'Budget 5000 / Actual 5158 -> amount=158, isOver=true, status=red; Budget 5000 / Actual 3000 -> amount=2000, isOver=false',
+          actual: `Over=(${overVariance.amount}, isOver=${overVariance.isOver}, status=${transportRow?.status}), Under=(${underVariance.amount}, isOver=${underVariance.isOver})`,
+        };
+      }
+    ),
+
+    runCase(
       'test-outlier-detection',
       'Statistical Outlier Detection (> mean + 2 * stdDev per category)',
       'Analytics & Flags',
@@ -328,7 +364,7 @@ export function runBuiltInTestSuite(): TestCaseResult[] {
 
     runCase(
       'test-no-manual-entry',
-      'Automated-Only Pipeline (No Manual Entry, No Inline Edits, Rules-Only Categorization)',
+      'Automated-Only Pipeline (No Manual Entry, No File Upload, Rules-Only Categorization)',
       'Automation Integrity',
       () => {
         const rules: CategorizationRule[] = [
@@ -346,6 +382,8 @@ export function runBuiltInTestSuite(): TestCaseResult[] {
         const tx2 = batch.validTransactions[1];
         const reapplied = applyRulesToTransactions(batch.validTransactions, rules, false);
         const hasInlineFixExport = 'revalidateSingleIssue' in validationModule;
+        const hasFileUploadParser = 'parseSpreadsheetFile' in excelExportModule;
+        const hasRulesJsonImport = 'validateRulesJson' in categorizationModule;
         const allSourceImport = batch.validTransactions.every((t) => t.source === 'import');
         const noManualOverrideProp = batch.validTransactions.every(
           (t) => !('manualOverride' in t)
@@ -353,6 +391,8 @@ export function runBuiltInTestSuite(): TestCaseResult[] {
 
         const passed =
           !hasInlineFixExport &&
+          !hasFileUploadParser &&
+          !hasRulesJsonImport &&
           allSourceImport &&
           noManualOverrideProp &&
           tx1?.category === UNCATEGORIZED &&
@@ -361,8 +401,8 @@ export function runBuiltInTestSuite(): TestCaseResult[] {
 
         return {
           passed,
-          expected: 'source="import" only, no manualOverride, no inline revalidation export, unmatched stays Uncategorized',
-          actual: `inlineFixExport=${hasInlineFixExport}, allImport=${allSourceImport}, noOverride=${noManualOverrideProp}, tx1=${tx1?.category}, tx2=${tx2?.category}`,
+          expected: 'No manual entry, no inline edits, no file upload/JSON import parsers; unmatched stays Uncategorized',
+          actual: `inlineFix=${hasInlineFixExport}, fileParser=${hasFileUploadParser}, jsonImport=${hasRulesJsonImport}, allImport=${allSourceImport}, noOverride=${noManualOverrideProp}, tx1=${tx1?.category}, tx2=${tx2?.category}`,
         };
       }
     ),

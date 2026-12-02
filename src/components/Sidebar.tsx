@@ -1,7 +1,7 @@
 import React from 'react';
 import {
   LayoutDashboard,
-  Upload,
+  Database,
   Table2,
   SlidersHorizontal,
   PiggyBank,
@@ -31,7 +31,7 @@ interface SidebarProps {
 
 const NAV_ITEMS: { id: NavSection; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { id: 'import', label: 'Import', icon: Upload },
+  { id: 'import', label: 'Import', icon: Database },
   { id: 'register', label: 'Register', icon: Table2 },
   { id: 'rules', label: 'Rules', icon: SlidersHorizontal },
   { id: 'budgets', label: 'Budgets', icon: PiggyBank },
@@ -250,7 +250,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {(
           [
             { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-            { id: 'import', label: 'Import', icon: Upload },
+            { id: 'import', label: 'Import', icon: Database },
             { id: 'register', label: 'Register', icon: Table2 },
             { id: 'budgets', label: 'Budgets', icon: PiggyBank },
           ] as const
